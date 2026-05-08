@@ -12,6 +12,7 @@ class SocialMediaPlatform(StrEnum):
 
 @dataclass
 class SocialMediaPost:
+    id: str
     title: str
     url: str
     posted_at: str

@@ -11,6 +11,10 @@ from star_pass_discord.socials import (
     ThreadsGetter,
 )
 from star_pass_discord.socials.infrastructure import RSSBridgeGetter
+from star_pass_discord.database import database, TableName
+
+# A single day.
+FRESH_POST_SECONDS = 24 * 60 * 60
 
 
 # Getter fetches most recent posts.
@@ -18,8 +22,9 @@ async def check_platform(getter: RSSBridgeGetter, ctx: discord.Client):
     print(f"Fetching most recent posts from {getter.platform}...")
     posts = await asyncio.to_thread(getter.query)
 
+    db_posts = database.get_table_by_name(TableName.POSTS)
+
     env = get_environment()
-    fresh_post_seconds = env.internal.social_media_check_interval_seconds
 
     fresh_posts = []
     for post in posts:
@@ -27,21 +32,27 @@ async def check_platform(getter: RSSBridgeGetter, ctx: discord.Client):
         now = datetime.now(timezone.utc)
 
         diference = now - posted_at_date
-        is_fresh = diference < timedelta(seconds=fresh_post_seconds)
+        is_fresh = diference < timedelta(seconds=FRESH_POST_SECONDS)
 
         if is_fresh:
             fresh_posts.append(post)
 
-    if len(fresh_posts) == 0:
-        print(f"No fresh posts (posted in last ~{fresh_post_seconds // 60} minutes) on {getter.platform}!")
-        return
+    new_posts = []
+    for post in fresh_posts:
+        db_post = db_posts.find_one("id", post.id)
 
-    # TODO: check if we've already sent a notification about this post.
+        if db_post is None:
+            new_posts.append(post)
+
+    if len(new_posts) == 0:
+        print(f"No new posts (posted in last ~{FRESH_POST_SECONDS // 60} minutes) on {getter.platform}!")
+        return
 
     env = get_environment()
     channel = ctx.get_channel(int(env.discord.channels.social_media.id))
 
-    for post in fresh_posts:
+    for post in new_posts:
+        db_posts.insert((post.id, post.posted_at))
         await channel.send(f"{getter.platform}: {post.title} \n\n {post.url}")
 
 

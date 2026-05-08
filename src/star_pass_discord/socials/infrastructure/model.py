@@ -12,6 +12,7 @@ class RSSBridgeName(StrEnum):
 
 @dataclass
 class RSSBridgeItemDTO:
+    id: str
     url: str
     title: str
     date_modified: str
@@ -19,7 +20,7 @@ class RSSBridgeItemDTO:
 
 def build_bridge_item_dto(data) -> RSSBridgeItemDTO | None:
     try:
-        return RSSBridgeItemDTO(data["url"], data["title"], data["date_modified"])
+        return RSSBridgeItemDTO(data["id"], data["url"], data["title"], data["date_modified"])
     except KeyError:
         return None
 
