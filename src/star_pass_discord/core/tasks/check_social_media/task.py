@@ -65,5 +65,16 @@ class CheckSocialMediaTask(Task):
             YouTubeGetter(), BlueskyGetter(), MastodonGetter(),
             InstagramGetter(), ThreadsGetter(),
         ]
+        errors = []
         for platform in platforms:
-            await check_platform(platform, self.client)
+            try:
+                await check_platform(platform, self.client)
+            except Exception as e:
+                print(f"Failed to download posts from {platform}, continuing...")
+                errors.append(e)
+
+        if len(errors) > 0:
+            raise ExceptionGroup(
+                "Failed to download posts from some social media!",
+                errors
+            )
