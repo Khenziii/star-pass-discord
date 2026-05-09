@@ -70,7 +70,6 @@ class CheckSocialMediaTask(Task):
             try:
                 await check_platform(platform, self.client)
             except Exception as e:
-                print(f"Failed to download posts from {platform}, continuing...")
                 errors.append(e)
 
         if len(errors) > 0:
